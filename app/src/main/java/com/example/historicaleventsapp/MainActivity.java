@@ -8,11 +8,14 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.Random;
+
 public class MainActivity extends AppCompatActivity {
 
     private EditText monthEditText;
     private EditText dayEditText;
     private Button searchButton;
+    private Button randomButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
         monthEditText = findViewById(R.id.monthEditText);
         dayEditText = findViewById(R.id.dayEditText);
         searchButton = findViewById(R.id.searchButton);
+        randomButton = findViewById(R.id.randomButton);
 
         searchButton.setOnClickListener(v -> {
             String monthText = monthEditText.getText().toString().trim();
@@ -49,6 +53,29 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("month", month);
             intent.putExtra("day", day);
             startActivity(intent);
+        });
+
+        randomButton.setOnClickListener(v -> {
+            Random random = new Random();
+
+            int month = random.nextInt(12) + 1;
+            int day;
+
+            if (month == 2) {
+                day = random.nextInt(28) + 1;
+            } else if (
+                    month == 4 ||
+                            month == 6 ||
+                            month == 9 ||
+                            month == 11
+            ) {
+                day = random.nextInt(30) + 1;
+            } else {
+                day = random.nextInt(31) + 1;
+            }
+
+            monthEditText.setText(String.valueOf(month));
+            dayEditText.setText(String.valueOf(day));
         });
     }
 }
