@@ -2,53 +2,119 @@ package com.example.historicaleventsapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
-import android.widget.Toast;
+import android.widget.Spinner;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.ArrayList;
+
 public class MainActivity extends AppCompatActivity {
 
-    private EditText monthEditText;
-    private EditText dayEditText;
+    private Spinner monthSpinner;
+    private Spinner daySpinner;
     private Button searchButton;
+
+    private final String[] months = {
+            "January", "February", "March", "April",
+            "May", "June", "July", "August",
+            "September", "October", "November", "December"
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        monthEditText = findViewById(R.id.monthEditText);
-        dayEditText = findViewById(R.id.dayEditText);
+        monthSpinner = findViewById(R.id.monthSpinner);
+        daySpinner = findViewById(R.id.daySpinner);
         searchButton = findViewById(R.id.searchButton);
 
+        setupMonthSpinner();
+        setupDaySpinner(31);
+
         searchButton.setOnClickListener(v -> {
-            String monthText = monthEditText.getText().toString().trim();
-            String dayText = dayEditText.getText().toString().trim();
+            int selectedMonth = monthSpinner.getSelectedItemPosition() + 1;
+            int selectedDay = daySpinner.getSelectedItemPosition() + 1;
 
-            if (monthText.isEmpty() || dayText.isEmpty()) {
-                Toast.makeText(this, "Please enter month and day", Toast.LENGTH_SHORT).show();
-                return;
-            }
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    HistoricalEventDetailActivity.class
+            );
 
-            int month = Integer.parseInt(monthText);
-            int day = Integer.parseInt(dayText);
+            intent.putExtra("month", selectedMonth);
+            intent.putExtra("day", selectedDay);
 
-            if (month < 1 || month > 12) {
-                Toast.makeText(this, "Month must be between 1 and 12", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            if (day < 1 || day > 31) {
-                Toast.makeText(this, "Day must be between 1 and 31", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent(MainActivity.this, HistoricalEventDetailActivity.class);
-            intent.putExtra("month", month);
-            intent.putExtra("day", day);
             startActivity(intent);
         });
+    }
+
+    private void setupMonthSpinner() {
+        ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                months
+        );
+
+        monthAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        monthSpinner.setAdapter(monthAdapter);
+
+        monthSpinner.setOnItemSelectedListener(
+                new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(
+                            android.widget.AdapterView<?> parent,
+                            android.view.View view,
+                            int position,
+                            long id
+                    ) {
+                        int month = position + 1;
+                        int maxDay = getMaxDayForMonth(month);
+                        setupDaySpinner(maxDay);
+                    }
+
+                    @Override
+                    public void onNothingSelected(
+                            android.widget.AdapterView<?> parent
+                    ) {
+                    }
+                }
+        );
+    }
+
+    private void setupDaySpinner(int maxDay) {
+        ArrayList<String> days = new ArrayList<>();
+
+        for (int i = 1; i <= maxDay; i++) {
+            days.add(String.valueOf(i));
+        }
+
+        ArrayAdapter<String> dayAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                days
+        );
+
+        dayAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        daySpinner.setAdapter(dayAdapter);
+    }
+
+    private int getMaxDayForMonth(int month) {
+        if (month == 2) {
+            return 28;
+        }
+
+        if (month == 4 || month == 6 || month == 9 || month == 11) {
+            return 30;
+        }
+
+        return 31;
     }
 }

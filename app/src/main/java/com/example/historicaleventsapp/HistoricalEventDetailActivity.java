@@ -9,7 +9,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.historicaleventsapp.adapter.HistoricalEventAdapter;
 import com.example.historicaleventsapp.controller.HistoricalEventController;
 import com.example.historicaleventsapp.model.HistoricalEventModel;
 import com.example.historicaleventsapp.utils.NetworkUtils;
@@ -19,7 +22,8 @@ import java.util.ArrayList;
 public class HistoricalEventDetailActivity extends AppCompatActivity {
 
     private TextView dateText;
-    private TextView eventsText;
+    private TextView messageText;
+    private RecyclerView eventsRecyclerView;
     private ProgressBar progressBar;
     private Button backButton;
 
@@ -34,9 +38,12 @@ public class HistoricalEventDetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_historical_event_detail);
 
         dateText = findViewById(R.id.dateText);
-        eventsText = findViewById(R.id.eventsText);
+        messageText = findViewById(R.id.messageText);
+        eventsRecyclerView = findViewById(R.id.eventsRecyclerView);
         progressBar = findViewById(R.id.progressBar);
         backButton = findViewById(R.id.backButton);
+
+        eventsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         backButton.setOnClickListener(v -> finish());
 
@@ -46,15 +53,12 @@ public class HistoricalEventDetailActivity extends AppCompatActivity {
         day = getIntent().getIntExtra("day", 1);
 
         dateText.setText(day + "/" + month);
+        messageText.setText("");
 
         if (!NetworkUtils.isInternetAvailable(this)) {
-
-            Toast.makeText(
-                    this,
-                    "No internet connection",
-                    Toast.LENGTH_LONG
-            ).show();
-
+            progressBar.setVisibility(View.GONE);
+            messageText.setText("No internet connection");
+            Toast.makeText(this, "No internet connection", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -68,55 +72,46 @@ public class HistoricalEventDetailActivity extends AppCompatActivity {
         @Override
         protected void onPreExecute() {
             progressBar.setVisibility(View.VISIBLE);
+            messageText.setText("Loading historical events...");
         }
 
         @Override
         protected ArrayList<HistoricalEventModel> doInBackground(Void... voids) {
-
             try {
-
-                return controller.fetchHistoricalEvents(
-                        month,
-                        day
-                );
-
+                return controller.fetchHistoricalEvents(month, day);
             } catch (Exception e) {
-
                 if (e.getMessage() != null) {
                     errorMessage = e.getMessage();
                 }
-
                 return null;
             }
         }
 
         @Override
         protected void onPostExecute(ArrayList<HistoricalEventModel> events) {
-
             progressBar.setVisibility(View.GONE);
 
             if (events == null) {
-
+                messageText.setText("Could not load historical events.");
                 Toast.makeText(
                         HistoricalEventDetailActivity.this,
                         errorMessage,
                         Toast.LENGTH_LONG
                 ).show();
-
                 return;
             }
 
-            StringBuilder builder = new StringBuilder();
-
-            for (HistoricalEventModel event : events) {
-
-                builder.append(event.getYear())
-                        .append(" - ")
-                        .append(event.getDescription())
-                        .append("\n\n");
+            if (events.isEmpty()) {
+                messageText.setText("No historical events found for this date.");
+                return;
             }
 
-            eventsText.setText(builder.toString());
+            messageText.setText(events.size() + " events found");
+
+            HistoricalEventAdapter adapter =
+                    new HistoricalEventAdapter(events);
+
+            eventsRecyclerView.setAdapter(adapter);
         }
     }
 }
